@@ -81,13 +81,13 @@ export default async function handler(req, res) {
     const data = await response.json();
     if (!response.ok) {
       console.error('Anthropic fout:', data);
-      return res.status(response.status).json({ error: data.error?.message || 'Anthropic API fout' });
+      return res.status(response.status).json({ error: 'AI tijdelijk niet beschikbaar.' });
     }
 
     const text = data.content?.[0]?.text || '';
     const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      return res.status(500).json({ error: 'De Rechter gaf geen geldig antwoord.', raw: text });
+      return res.status(500).json({ error: 'De Rechter gaf geen geldig antwoord.' });
     }
 
     const result = JSON.parse(jsonMatch[0]);
@@ -100,6 +100,6 @@ export default async function handler(req, res) {
 
   } catch (err) {
     console.error('Judge fout:', err);
-    return res.status(500).json({ error: 'De Rechter is tijdelijk onbeschikbaar: ' + err.message });
+    return res.status(500).json({ error: 'De Rechter is tijdelijk onbeschikbaar.' });
   }
 }
