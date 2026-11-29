@@ -2,7 +2,7 @@
 import admin from 'firebase-admin';
 
 export const CODE_RE = /^[A-Z0-9]{6}$/;
-export const PHOTO_RE = /^https:\/\/res\.cloudinary\.com\/dxgedixra\/(image|video)\/upload\/[^\s"'<>\]{1,400}$/;
+export const PHOTO_RE = /^https:\/\/res\.cloudinary\.com\/dxgedixra\/(image|video)\/upload\/[^\s"'<>\x5c]{1,400}$/;
 
 export function getDb() {
   if (!admin.apps.length) {
