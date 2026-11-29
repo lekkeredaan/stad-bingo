@@ -1,3 +1,5 @@
+import { getDb, CODE_RE, takeBudget } from './_db.js';
+
 // Recap — Claude schrijft korte titelkaart-teksten (intro + outro) voor de aftermovie.
 
 export const config = {
@@ -20,7 +22,20 @@ export default async function handler(req, res) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return res.status(500).json({ error: 'ANTHROPIC_API_KEY is niet ingesteld.' });
 
-  const { mode, teams, winner, photoCount } = req.body || {};
+  // Alleen voor een echt spel dat bezig of afgelopen is, en maar één AI-oproep per spel (kosten).
+  const code = typeof req.body?.code === 'string' ? req.body.code.toUpperCase() : '';
+  if (!CODE_RE.test(code)) return res.status(400).json({ error: 'spel ontbreekt.' });
+  const db = getDb();
+  const g = (await db.ref(`games/${code}`).once('value')).val();
+  if (!g || (g.status !== 'playing' && g.status !== 'over')) return res.status(404).json({ error: 'geen spel.' });
+  if (g.recap) return res.status(200).json(g.recap);
+  if (g.stresstest === true) return res.status(200).json({ intro: 'Stresstest-film', outro: 'Einde test' });
+  if (!(await takeBudget(db, code, 'recapTries', 2))) return res.status(429).json({ error: 'al gedaan voor dit spel.' });
+  const cells = g.cells || [];
+  const teams = (g.teams || []).map((t, k) => ({ name: String(t.name || '').slice(0, 30), score: cells.filter((c) => c.claimed === k + 1).length }));
+  const winner = g.winner >= 0 ? String(g.teams?.[g.winner]?.name || '').slice(0, 30) : null;
+  const mode = g.mode;
+  const photoCount = cells.filter((c) => c.photo).length;
 
   const summary = [
     `Spelmodus: ${mode || 'onbekend'}.`,
@@ -52,10 +67,9 @@ export default async function handler(req, res) {
     if (!m) return res.status(500).json({ error: 'Geen geldig antwoord.', raw: text });
 
     const r = JSON.parse(m[0]);
-    return res.status(200).json({
-      intro: String(r.intro || '').slice(0, 120),
-      outro: String(r.outro || '').slice(0, 140),
-    });
+    const out = { intro: String(r.intro || '').slice(0, 120), outro: String(r.outro || '').slice(0, 140) };
+    await db.ref(`games/${code}/recap`).set(out);   // volgende keer uit de opslag: geen nieuwe AI-kosten
+    return res.status(200).json(out);
   } catch (err) {
     console.error('Recap fout:', err);
     return res.status(500).json({ error: 'Recap tijdelijk onbeschikbaar: ' + err.message });

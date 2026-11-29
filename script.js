@@ -804,12 +804,12 @@ function videoDuration(file) {
 }
 
 // Laat De Rechter (Claude vision) de foto beoordelen; geeft {approved, score, comment} terug.
-async function judgePhoto(task, imageUrl) {
+async function judgePhoto(task, imageUrl, cellIdx) {
   try {
     const res = await fetch('/api/judge', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ task, imageUrl }),
+      body:    JSON.stringify({ task, imageUrl, code: gameCode, cell: cellIdx }),
     });
     if (!res.ok) return null;
     return await res.json();
@@ -1973,7 +1973,7 @@ async function confirmClaim() {
   if ((gs.judge === 'advisory' || gs.judge === 'blocking') && judgeImg) {
     confBtn.textContent = 'Rechter beoordeelt...';
     confBtn.disabled = true;
-    verdict = await judgePhoto(gs.cells[i].text, judgeImg);
+    verdict = await judgePhoto(gs.cells[i].text, judgeImg, i);
     confBtn.innerHTML = claimHtml;
     confBtn.disabled = false;
 
@@ -2416,7 +2416,7 @@ async function openAftermovie() {
   try {
     const res = await fetch('/api/recap', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode: modeName, teams: ranked.map(p => ({ name: p.name, score: p.score })), winner: winner ? winner.name : null, photoCount: shots.length }),
+      body: JSON.stringify({ code: gameCode, mode: modeName, teams: ranked.map(p => ({ name: p.name, score: p.score })), winner: winner ? winner.name : null, photoCount: shots.length }),
     });
     if (res.ok) { const r = await res.json(); if (r.intro) intro = r.intro; if (r.outro) outro = r.outro; }
   } catch {}

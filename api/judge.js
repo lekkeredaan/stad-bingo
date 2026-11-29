@@ -1,3 +1,5 @@
+import { getDb, CODE_RE, PHOTO_RE, takeBudget } from './_db.js';
+
 // De Rechter — beoordeelt of een bingo-opdracht echt is uitgevoerd, op basis van de foto.
 
 export const config = {
@@ -38,9 +40,22 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'ANTHROPIC_API_KEY is niet ingesteld.' });
   }
 
-  const { task, imageUrl } = req.body || {};
+  const { task, imageUrl, code, cell } = req.body || {};
   if (!task)     return res.status(400).json({ error: 'task is verplicht.' });
   if (!imageUrl) return res.status(400).json({ error: 'imageUrl is verplicht.' });
+
+  // Alleen voor een echt spel in de AI-modus, met een foto uit onze eigen Cloudinary en een plafond
+  // van 3 oordelen per vakje (kosten). Een lege of rare code raakt nooit iets (geen ref op een lege sleutel).
+  const gameCode = typeof code === 'string' ? code.toUpperCase() : '';
+  if (!CODE_RE.test(gameCode) || !Number.isInteger(cell)) return res.status(400).json({ error: 'spel ontbreekt.' });
+  if (typeof imageUrl !== 'string' || !PHOTO_RE.test(imageUrl) || typeof task !== 'string' || task.length > 200) return res.status(400).json({ error: 'ongeldige foto of opdracht.' });
+  const db = getDb();
+  const g = (await db.ref(`games/${gameCode}`).once('value')).val();
+  if (!g || g.status !== 'playing' || (g.judge !== 'advisory' && g.judge !== 'blocking') || !g.cells?.[cell] || g.cells[cell].text !== task) {
+    return res.status(403).json({ error: 'geen spel met de rechter.' });
+  }
+  if (g.stresstest === true) return res.status(200).json({ approved: true, uncertain: false, score: 7, comment: 'Stresstest: vast oordeel.' });
+  if (!(await takeBudget(db, gameCode, 'judged', g.cells.length * 3))) return res.status(429).json({ error: 'De Rechter heeft genoeg gewerkt voor dit spel.' });
 
   const content = [
     { type: 'image', source: { type: 'url', url: imageUrl } },
