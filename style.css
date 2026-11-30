@@ -749,7 +749,7 @@ body { background: linear-gradient(180deg, var(--lb-bg-1), var(--lb-bg-2) 40%); 
 .lb-tile:active:not(.is-claimed):not(.lb-tile--free) { transform: scale(.95); }
 @media (hover:hover) { .lb-tile:hover:not(.is-claimed):not(.lb-tile--free) { transform: translateY(-3px); box-shadow: 0 9px 17px rgba(120,80,30,.17); } }
 .lb-tile__icon { flex: none; color: var(--c, var(--lb-orange)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.lb-tile__text { font-family: 'Nunito', sans-serif; font-weight: 700; line-height: 1.16; color: #3A2C1C; text-align: center; text-wrap: balance; word-break: break-word; }
+.lb-tile__text { font-family: 'Nunito', sans-serif; font-weight: 700; line-height: 1.16; color: #3A2C1C; text-align: center; text-wrap: balance; word-break: break-word; hyphens: auto; overflow-wrap: anywhere; }
 .lb-tile--cam  { --c: var(--lb-orange); --tint: var(--lb-tint-cam); }
 .lb-tile--find { --c: var(--lb-teal);   --tint: var(--lb-tint-find); }
 .lb-tile--ask  { --c: var(--lb-purple); --tint: var(--lb-tint-ask); }
@@ -762,7 +762,7 @@ body { background: linear-gradient(180deg, var(--lb-bg-1), var(--lb-bg-2) 40%); 
 .lb-tile.is-claimed::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 28% 12%, rgba(255,255,255,.14), transparent 60%); pointer-events: none; }
 .lb-tile.is-claimed .lb-tile__icon { display: none; }
 .lb-tile.is-claimed .lb-tile__text { font-weight: 800; }
-.lb-tile__owner { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 8px; opacity: .8; margin-top: 1px; letter-spacing: .03em; }
+.lb-tile__owner { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 9px; opacity: .8; margin-top: 1px; letter-spacing: .03em; }
 .lb-tile__pb { position: absolute; left: 5px; top: 5px; opacity: .85; }
 .lb-seal { position: absolute; right: 6px; top: 6px; width: 21px; height: 21px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; z-index: 3; }
 .lb-seal svg { width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }

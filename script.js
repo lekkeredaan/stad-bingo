@@ -1717,11 +1717,14 @@ function timeUp() {
 // Formula: available_side / sqrt(charCount * charAspect)
 // charAspect ≈ 0.65 accounts for character width vs height ratio + line-height.
 
-function cellFontSize(cp, len) {
-  const avail = cp - 8;            // subtract padding
-  // factor 0.92 ~ compenseert voor de bredere Nunito-700 letters t.o.v. het oude font
-  const byArea = avail / Math.sqrt(len * 0.92);
-  return Math.max(7, Math.min(12, Math.floor(byArea)));
+function cellFontSize(cp, text, sz = 5) {
+  const avail   = cp - 8;                                           // min. padding
+  const byArea  = avail / Math.sqrt(text.length * 0.92);            // 0.92 ~ bredere Nunito-700 letters
+  const longest = Math.max(...String(text).split(/s+/).map(w => w.length));
+  const byWord  = avail / (longest * 0.6);                          // het langste woord moet op één regel passen
+  // Leesbaar op een telefoon: minimaal 10px (was 7). Het vakje groeit mee in hoogte.
+  // Alleen bij grote borden (7x7 en meer) blijft de tekst kleiner, anders past er niets op het scherm.
+  return Math.max(sz >= 7 ? 9 : 10, Math.min(14, Math.floor(Math.min(byArea, byWord))));
 }
 
 // ── Render game ───────────────────────────────────────────────────────────────
@@ -1769,7 +1772,7 @@ function renderGame() {
 
   board.innerHTML = gs.cells.map((cell, i) => {
     if (cell.free) {
-      return `<div class="lb-tile lb-tile--free" style="width:${cp}px;height:${cp}px">
+      return `<div class="lb-tile lb-tile--free" style="width:${cp}px;min-height:${cp}px">
                 <svg viewBox="0 0 24 24" style="width:${Math.round(cp * 0.4)}px;height:${Math.round(cp * 0.4)}px"><use href="#lb-star"/></svg>
                 <span style="font-size:${Math.max(11, Math.round(cp * 0.2))}px">VRIJ</span>
               </div>`;
@@ -1781,11 +1784,11 @@ function renderGame() {
       const p        = gs.players[cell.claimed - 1];
       const c        = COLS[p.color];
       const showOwner = cp >= 54;
-      const cfs      = cellFontSize(showOwner ? cp - 12 : cp, cell.text.length);
+      const cfs      = cellFontSize(showOwner ? cp - 12 : cp, cell.text, sz);
       const owner    = showOwner ? `<span class="lb-tile__owner" style="color:${c.l}">${esc(String(p.name || '').substring(0, 9))}</span>` : '';
       const photoBadge = cell.photo ? `<span class="lb-tile__pb" style="color:#fff">${BTN.camSm}</span>` : '';
       return `<div class="lb-tile ${tt.cls} is-claimed${cell.wc ? ' wc' : ''}"
-                 style="width:${cp}px;height:${cp}px;background:${c.b};--glow:${c.m}66"
+                 style="width:${cp}px;min-height:${cp}px;background:${c.b};--glow:${c.m}66"
                  onclick="clickCell(${i})">
                 ${photoBadge}
                 <span class="lb-tile__text" style="font-size:${cfs}px;color:${c.l}">${esc(cell.text)}</span>
@@ -1794,13 +1797,13 @@ function renderGame() {
               </div>`;
     }
 
-    const fs = cellFontSize(showIcon ? cp - 16 : cp, cell.text.length);
+    const fs = cellFontSize(showIcon ? cp - 16 : cp, cell.text, sz);
     const ic = showIcon
       ? `<svg class="lb-tile__icon" viewBox="0 0 24 24" style="width:${Math.round(cp * 0.28)}px;height:${Math.round(cp * 0.28)}px"><use href="#${tt.icon}"/></svg>`
       : '';
     const isPending  = !!gs.pending?.[i];
     const pendingTag = isPending ? `<span class="lb-tile__pending"><svg viewBox="0 0 24 24"><use href="#lb-clock"/></svg></span>` : '';
-    return `<div class="lb-tile ${tt.cls}${isPending ? ' is-pending' : ''}" style="width:${cp}px;height:${cp}px" onclick="clickCell(${i})">
+    return `<div class="lb-tile ${tt.cls}${isPending ? ' is-pending' : ''}" style="width:${cp}px;min-height:${cp}px" onclick="clickCell(${i})">
               ${pendingTag}
               ${ic}
               <span class="lb-tile__text" style="font-size:${fs}px">${esc(cell.text)}</span>
