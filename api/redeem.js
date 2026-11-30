@@ -46,7 +46,7 @@ async function verifyShopCode(req, code) {
   try {
     const r = await fetch(SHOP_VERIFY, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(process.env.RELAY_SECRET ? { 'x-ravotters-relay': process.env.RELAY_SECRET } : {}) },
       body: JSON.stringify({ code, gameSlug: 'lockout-bingo', ip, geo }),
       signal: AbortSignal.timeout(8000),
     });
