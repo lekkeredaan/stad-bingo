@@ -767,14 +767,20 @@ function normalizeMediaUrl(url, isVideo) {
   return url.replace('/upload/', `/upload/${t}/`);
 }
 
-// Directe unsigned upload van een foto- of videobestand naar Cloudinary.
+// Upload van een foto- of videobestand rechtstreeks naar Cloudinary, met een handtekening van onze
+// server (/api/sign). Zonder bezig spel geeft de server geen handtekening, dus dan mislukt het.
 // Geeft { url, type } terug ('image' of 'video'), of null bij fout.
 async function uploadMedia(file) {
-  const fd = new FormData();
-  fd.append('file', file);
-  fd.append('upload_preset', UPLOAD_PRESET);
-  fd.append('folder', 'lockout-bingo');
   try {
+    const sr = await fetch('/api/sign', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: gameCode }),
+    });
+    const sig = await sr.json().catch(() => null);
+    if (!sr.ok || !sig || !sig.ok) return null;
+    const fd = new FormData();
+    fd.append('file', file);
+    for (const k of ['api_key', 'timestamp', 'signature', 'folder', 'upload_preset', 'allowed_formats']) fd.append(k, sig[k]);
     const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`, { method: 'POST', body: fd });
     if (!res.ok) return null;
     const j = await res.json();
