@@ -43,6 +43,7 @@ export default async function handler(req, res) {
     for (const [code, g] of Object.entries(games)) {
       if (g && g.expiresAt && g.expiresAt < now) {
         await db.ref(`games/${code}`).remove();
+        await db.ref(`gameSecrets/${code}`).remove();
         gamesDeleted++;
         if (g.redemptionCode) await db.ref(`redeemCodes/${g.redemptionCode}`).remove();
       } else if (purgeLegacy && (!g || !g.expiresAt)) {
@@ -52,6 +53,10 @@ export default async function handler(req, res) {
         gamesKept++;
       }
     }
+
+    // ── Tellers van spellen die niet meer bestaan (ook door de stresstest gewist) ───────────
+    const secrets = (await db.ref('gameSecrets').once('value')).val() || {};
+    for (const code of Object.keys(secrets)) if (!games[code]) await db.ref(`gameSecrets/${code}`).remove();
 
     // ── Verzilverde codes die verlopen zijn (ongebruikte blijven staan) ─────────
     const codes = (await db.ref('redeemCodes').once('value')).val() || {};
